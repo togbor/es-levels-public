@@ -14,6 +14,11 @@
     <span id="fresh-pill" class="pill" data-state="awaiting">awaiting&hellip;</span>
   </header>
   <main>
+    <section class="card" id="context-card" hidden>
+      <h2>Context</h2>
+      <div class="card-meta" id="context-meta"></div>
+      <div class="directional-sections" id="context-sections"></div>
+    </section>
     <section class="card" id="next-card">
       <h2>Next Trading Day</h2>
       <div class="card-meta" id="next-meta"></div>
@@ -40,6 +45,18 @@
     const liveLevels = document.getElementById("live-levels");
     const connPill = document.getElementById("conn-pill");
     const freshPill = document.getElementById("fresh-pill");
+    const contextCard = document.getElementById("context-card");
+    const contextMeta = document.getElementById("context-meta");
+    const contextSections = document.getElementById("context-sections");
+
+    const REGIME_LABELS = {
+      "HIGH_CONVICTION_BULL": "High-conviction bull",
+      "HIGH_CONVICTION_BEAR": "High-conviction bear",
+      "REFLEXIVE_BOUNCE_RISK": "Reflexive bounce risk",
+      "FRAGILE_BULL": "Fragile bull",
+      "CHOP_NEUTRAL": "Chop / neutral",
+      "UNKNOWN": "Unknown"
+    };
 
     function appendAwaitingRow(ul) {
       ul.innerHTML = "";
@@ -54,6 +71,9 @@
       liveMeta.textContent = "";
       appendAwaitingRow(nextLevels);
       appendAwaitingRow(liveLevels);
+      contextCard.hidden = true;
+      contextMeta.textContent = "";
+      contextSections.innerHTML = "";
     }
 
     function renderLevelRow(l) {
@@ -115,8 +135,50 @@
       live.levels.forEach(function(l) { liveLevels.appendChild(renderLevelRow(l)); });
     }
 
+    function renderDirectional(dctx) {
+      if (!dctx || !Array.isArray(dctx.sections) || dctx.sections.length === 0) {
+        contextCard.hidden = true;
+        contextMeta.textContent = "";
+        contextSections.innerHTML = "";
+        return;
+      }
+      const metaParts = [];
+      if (dctx.regime && dctx.regime.tag) {
+        metaParts.push(REGIME_LABELS[dctx.regime.tag] || dctx.regime.tag);
+      }
+      if (dctx.conviction && dctx.conviction.tier) {
+        const dir = dctx.conviction.direction ? String(dctx.conviction.direction).toLowerCase() : "";
+        const tier = String(dctx.conviction.tier).toLowerCase();
+        const sc = (dctx.conviction.score != null) ? (dctx.conviction.score > 0 ? "+" : "") + Number(dctx.conviction.score).toFixed(0) : "";
+        metaParts.push(tier + " " + dir + (sc ? " (" + sc + ")" : ""));
+      }
+      contextMeta.textContent = metaParts.join(" · ");
+      contextSections.innerHTML = "";
+      dctx.sections.forEach(function (section) {
+        if (!section || !Array.isArray(section.bullets) || section.bullets.length === 0) return;
+        const wrap = document.createElement("div");
+        wrap.className = "directional-section";
+        const h3 = document.createElement("h3");
+        h3.className = "directional-title";
+        h3.textContent = String(section.title || "").toUpperCase();
+        const ul = document.createElement("ul");
+        ul.className = "directional-bullets";
+        section.bullets.forEach(function (b) {
+          const li = document.createElement("li");
+          li.textContent = String(b.text || "");
+          if (b.source) li.title = "source: " + String(b.source);
+          ul.appendChild(li);
+        });
+        wrap.appendChild(h3);
+        wrap.appendChild(ul);
+        contextSections.appendChild(wrap);
+      });
+      contextCard.hidden = false;
+    }
+
     function renderSnap(payload) {
       if (!payload) { renderEmptyState(); return; }
+      renderDirectional(payload.directionalContext);
       renderNextDay(payload.nextSession);
       renderLive(payload.live);
     }

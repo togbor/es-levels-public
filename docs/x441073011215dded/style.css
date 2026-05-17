@@ -167,6 +167,58 @@ main {
 .tier[data-tier="big level"] { background: rgba(255, 152, 0, 0.18); color: #ff9800; }
 .tier[data-tier="huge level"] { background: rgba(244, 67, 54, 0.18); color: #f44336; }
 
+/* --- Directional context (schemaVersion 2) --- */
+
+.directional-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.directional-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.directional-title {
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+}
+
+.directional-bullets {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+}
+
+.directional-bullets li {
+  font-size: 0.92em;
+  line-height: 1.4;
+  color: var(--fg);
+  padding-left: 14px;
+  position: relative;
+}
+
+.directional-bullets li::before {
+  content: "›";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--fg-dim);
+}
+
+#context-card .card-meta {
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 14px;
+}
+
 /* --- Accessibility --- */
 
 @media (prefers-reduced-motion: reduce) {
