@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>levels</title>
   <link rel="stylesheet" href="style.css">
-  <script src="https://js.pusher.com/8/pusher.min.js"></script>
+  <script src="https://js.pusher.com/8.5/pusher.min.js"></script>
 </head>
 <body>
   <header>
@@ -123,14 +123,17 @@
 
     function updateConnPill(state) {
       const map = {
+        "initialized": "starting…",
         "connecting": "connecting…",
         "connected": "live",
         "unavailable": "offline",
+        "disconnected": "disconnected",
         "failed": "browser not supported"
       };
-      if (!(state in map)) return;
-      connPill.textContent = map[state];
-      connPill.dataset.state = state;
+      connPill.textContent = map[state] || state;
+      connPill.dataset.state = (state === "connected") ? "connected" :
+                               (state === "unavailable" || state === "disconnected") ? "unavailable" :
+                               (state === "failed") ? "failed" : "connecting";
     }
 
     function checkStale() {
