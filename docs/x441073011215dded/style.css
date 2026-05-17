@@ -1,0 +1,174 @@
+/* Phase 19-06 — mobile-first dark CSS for es-levels-public. */
+/* Single-column. Color-blind-safe tier chips (color + uppercase text). */
+/* iPhone SE 375px safe (no horizontal scroll, body font ≥16px). */
+/* Tier colors mirrored from desktop styles.css:1049-1062 per D-16 — raw hex, no external imports. */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #0e1620;
+  --bg-card: #131e2c;
+  --fg: #e2e8f0;
+  --fg-dim: #94a3b8;
+  --border: rgba(255, 255, 255, 0.08);
+  --score-color: #94a3b8;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: clamp(16px, 4.5vw, 19px);
+  line-height: 1.4;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* --- Header pills (connection + freshness) --- */
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: max(12px, env(safe-area-inset-top)) 16px 8px;
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: 600;
+  background: rgba(71, 85, 105, 0.25);
+  color: #cbd5e1;
+}
+
+.pill::before {
+  content: "●";
+  font-size: 0.8em;
+}
+
+#conn-pill[data-state="connected"] { background: rgba(16, 185, 129, 0.18); color: #10b981; }
+#conn-pill[data-state="connecting"] { background: rgba(71, 85, 105, 0.25); color: #cbd5e1; }
+#conn-pill[data-state="unavailable"] { background: rgba(245, 158, 11, 0.18); color: #f59e0b; }
+#conn-pill[data-state="failed"] { background: rgba(239, 68, 68, 0.18); color: #ef4444; }
+
+#fresh-pill[data-state="fresh"] { background: rgba(16, 185, 129, 0.18); color: #10b981; }
+#fresh-pill[data-state="stale"] { background: rgba(239, 68, 68, 0.18); color: #ef4444; }
+#fresh-pill[data-state="awaiting"] { background: rgba(245, 158, 11, 0.18); color: #f59e0b; }
+
+/* --- Cards --- */
+
+main {
+  padding: 0 16px max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  max-width: 100%;
+}
+
+.card h2 {
+  font-size: 1.1em;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--fg);
+}
+
+.card-meta {
+  font-size: 0.85em;
+  color: var(--fg-dim);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+/* --- Level list rows --- */
+
+.level-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.level-list li {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.level-list li:last-child {
+  border-bottom: none;
+}
+
+.strike {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score {
+  color: var(--score-color);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+.awaiting {
+  color: var(--fg-dim);
+  text-align: center;
+  font-style: italic;
+  padding: 16px 0;
+  display: block !important;
+  grid-template-columns: none !important;
+  border-bottom: none !important;
+}
+
+/* --- Tier chips (D-15 + D-16: color + uppercase text label for WCAG 1.4.1) --- */
+
+.tier {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tier[data-tier="monitor"] { background: #4a5568; color: #e2e8f0; }
+.tier[data-tier="semi big level"] { background: rgba(255, 193, 7, 0.18); color: #ffc107; }
+.tier[data-tier="big level"] { background: rgba(255, 152, 0, 0.18); color: #ff9800; }
+.tier[data-tier="huge level"] { background: rgba(244, 67, 54, 0.18); color: #f44336; }
+
+/* --- Accessibility --- */
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
