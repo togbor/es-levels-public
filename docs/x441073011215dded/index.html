@@ -2,11 +2,163 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>levels</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://js.pusher.com/8/pusher.min.js"></script>
 </head>
 <body>
-  <p>Awaiting first publish from laptop&hellip;</p>
+  <header>
+    <span id="conn-pill" class="pill" data-state="connecting">connecting&hellip;</span>
+    <span id="fresh-pill" class="pill" data-state="awaiting">awaiting&hellip;</span>
+  </header>
+  <main>
+    <section class="card" id="next-card">
+      <h2>Next Trading Day</h2>
+      <div class="card-meta" id="next-meta"></div>
+      <ul class="level-list" id="next-levels"></ul>
+    </section>
+    <section class="card" id="live-card">
+      <h2>Live ES</h2>
+      <div class="card-meta" id="live-meta"></div>
+      <ul class="level-list" id="live-levels"></ul>
+    </section>
+  </main>
+  <script>
+    const PUSHER_KEY = "f8ffbfc4c17f2fe0fdea";
+    const PUSHER_CLUSTER = "us2";
+    const CHANNEL = "levels";
+    const EVENT = "snap";
+    const STALE_THRESHOLD_MS = 60000;
+    const STALE_TICK_MS = 5000;
+    let lastEventTs = null;
+
+    const nextMeta = document.getElementById("next-meta");
+    const liveMeta = document.getElementById("live-meta");
+    const nextLevels = document.getElementById("next-levels");
+    const liveLevels = document.getElementById("live-levels");
+    const connPill = document.getElementById("conn-pill");
+    const freshPill = document.getElementById("fresh-pill");
+
+    function appendAwaitingRow(ul) {
+      ul.innerHTML = "";
+      const li = document.createElement("li");
+      li.className = "awaiting";
+      li.textContent = "Awaiting first publish from laptop…";
+      ul.appendChild(li);
+    }
+
+    function renderEmptyState() {
+      nextMeta.textContent = "";
+      liveMeta.textContent = "";
+      appendAwaitingRow(nextLevels);
+      appendAwaitingRow(liveLevels);
+    }
+
+    function renderLevelRow(l) {
+      const li = document.createElement("li");
+      const strike = document.createElement("span");
+      strike.className = "strike";
+      strike.textContent = String(l.strike);
+      const tier = document.createElement("span");
+      tier.className = "tier";
+      tier.dataset.tier = String(l.tier);
+      tier.textContent = String(l.tier);
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = String(l.name);
+      const score = document.createElement("span");
+      score.className = "score";
+      score.textContent = (l.score != null) ? Number(l.score).toFixed(2) : "";
+      li.appendChild(strike);
+      li.appendChild(tier);
+      li.appendChild(name);
+      li.appendChild(score);
+      return li;
+    }
+
+    function renderNextDay(ns) {
+      if (!ns || !Array.isArray(ns.levels)) {
+        nextMeta.textContent = "";
+        appendAwaitingRow(nextLevels);
+        return;
+      }
+      const anchor = (ns.anchorPrice != null) ? "anchor " + Number(ns.anchorPrice).toFixed(2) : "";
+      const parts = [ns.targetDate, anchor, ns.regime, ns.generatorVersion].filter(function(p) { return p; });
+      nextMeta.textContent = parts.join(" · ");
+      nextLevels.innerHTML = "";
+      ns.levels.forEach(function(l) { nextLevels.appendChild(renderLevelRow(l)); });
+    }
+
+    function fmtTime(asOf) {
+      if (!asOf) return "";
+      const d = new Date(asOf);
+      if (isNaN(d.getTime())) return String(asOf);
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      const ss = String(d.getSeconds()).padStart(2, "0");
+      return hh + ":" + mm + ":" + ss;
+    }
+
+    function renderLive(live) {
+      if (!live || !Array.isArray(live.levels)) {
+        liveMeta.textContent = "";
+        appendAwaitingRow(liveLevels);
+        return;
+      }
+      const es = (live.esPrice != null) ? "ES " + Number(live.esPrice).toFixed(2) : "";
+      const vix = (live.vixPrice != null) ? "VIX " + Number(live.vixPrice).toFixed(2) : "";
+      const parts = [es, vix, live.regime, fmtTime(live.asOf)].filter(function(p) { return p; });
+      liveMeta.textContent = parts.join(" · ");
+      liveLevels.innerHTML = "";
+      live.levels.forEach(function(l) { liveLevels.appendChild(renderLevelRow(l)); });
+    }
+
+    function renderSnap(payload) {
+      if (!payload) { renderEmptyState(); return; }
+      renderNextDay(payload.nextSession);
+      renderLive(payload.live);
+    }
+
+    function updateConnPill(state) {
+      const map = {
+        "connecting": "connecting…",
+        "connected": "live",
+        "unavailable": "offline",
+        "failed": "browser not supported"
+      };
+      if (!(state in map)) return;
+      connPill.textContent = map[state];
+      connPill.dataset.state = state;
+    }
+
+    function checkStale() {
+      if (lastEventTs === null) {
+        freshPill.textContent = "awaiting…";
+        freshPill.dataset.state = "awaiting";
+        return;
+      }
+      const age = Date.now() - lastEventTs;
+      if (age >= STALE_THRESHOLD_MS) {
+        freshPill.textContent = "stale 60s+";
+        freshPill.dataset.state = "stale";
+      } else {
+        freshPill.textContent = "fresh " + Math.round(age / 1000) + "s";
+        freshPill.dataset.state = "fresh";
+      }
+    }
+
+    renderEmptyState();
+    const pusher = new Pusher(PUSHER_KEY, { cluster: PUSHER_CLUSTER });
+    const channel = pusher.subscribe(CHANNEL);
+    channel.bind(EVENT, function(payload) {
+      lastEventTs = Date.now();
+      renderSnap(payload);
+      checkStale();
+    });
+    pusher.connection.bind("state_change", function(state) { updateConnPill(state.current); });
+    setInterval(checkStale, STALE_TICK_MS);
+  </script>
 </body>
 </html>
