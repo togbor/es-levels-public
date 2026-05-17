@@ -1,0 +1,6 @@
+# Defense in depth — public repo must never carry Pusher secrets.
+# SCOPE: this repo is a pure static read-only mirror (D-18); no .env
+# patterns are included because no server-side code will ever live here.
+.pusher-credentials.json
+.pusher-credentials.*.json
+.DS_Store
